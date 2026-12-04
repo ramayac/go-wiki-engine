@@ -188,10 +188,6 @@ func writeManagedFile(dest, rel string, data []byte) error {
 	return nil
 }
 
-func renderShimBlock(name, wikiDir string) string {
-	return renderShimBlockForTools(name, wikiDir, AllTools())
-}
-
 func renderShimBlockForTools(name, wikiDir string, tools []string) string {
 	heading := "# AI Agent Instructions"
 	if name == "CLAUDE.md" {
