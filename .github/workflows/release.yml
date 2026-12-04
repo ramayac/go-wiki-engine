@@ -33,10 +33,6 @@ jobs:
             goarch: arm64
             ext: ""
             archive: tar.gz
-          - goos: windows
-            goarch: amd64
-            ext: ".exe"
-            archive: zip
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -45,8 +41,8 @@ jobs:
           go-version: "1.24"
 
       # Asset names follow the convention expected by `wiki-engine upgrade`
-      # (matchAsset in internal/upgrade): wiki-engine_<tag>_<goos>_<goarch>.{tar.gz,zip}
-      # with the binary inside named wiki-engine(.exe).
+      # (matchAsset in internal/upgrade): wiki-engine_<tag>_<goos>_<goarch>.tar.gz
+      # with the binary inside named wiki-engine.
       - name: Build and package
         id: build
         env:
@@ -61,11 +57,7 @@ jobs:
           ARCHIVE="wiki-engine_${VERSION}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}"
           go build -trimpath -ldflags "-s -w -X main.version=${VERSION}-${COMMIT}-${DATE}" \
             -o "${BINARY}" ./cmd/wiki-engine
-          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
-            tar -czf "${ARCHIVE}" "${BINARY}"
-          else
-            zip -q "${ARCHIVE}" "${BINARY}"
-          fi
+          tar -czf "${ARCHIVE}" "${BINARY}"
           sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
           echo "archive=${ARCHIVE}" >> "$GITHUB_OUTPUT"
 
@@ -98,7 +90,7 @@ jobs:
       - name: Generate aggregate checksums
         run: |
           cd dist
-          sha256sum wiki-engine_*.tar.gz wiki-engine_*.zip > checksums.txt
+          sha256sum wiki-engine_*.tar.gz > checksums.txt
           cat checksums.txt
 
       - name: Attest checksums manifest

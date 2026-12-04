@@ -39,7 +39,7 @@ How to cut, publish, and verify a release of go-wiki-engine.
 
 1. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 2. Publish the GitHub release. `.github/workflows/release.yml` builds the platform assets, generates per-platform `.sha256` files and `checksums.txt`, attests build provenance via `actions/attest-build-provenance`, and uploads assets.
-3. Asset names follow `wiki-engine_<tag>_<goos>_<goarch>.{tar.gz,zip}` — the exact contract `wiki-engine upgrade` matches against.
+3. Asset names follow `wiki-engine_<tag>_<goos>_<goarch>.tar.gz` — the exact contract `wiki-engine upgrade` matches against.
 
 ## Post-release Verification
 
