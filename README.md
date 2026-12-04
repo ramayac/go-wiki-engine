@@ -2,7 +2,7 @@
 
 A global CLI tool for managing repo-local wikis. Provides the deterministic plumbing layer (inspection, single-read validation, branch-aware citation checks, graph navigation, and idempotent scaffolding) while **slash commands** in your AI tool of choice handle the intelligence layer — reading, deciding, and writing wiki content.
 
-Works with **GitHub Copilot**, **Claude Code**, and **pi.dev**.
+Works with **GitHub Copilot**, **Claude Code**, **pi.dev**, and **Antigravity**.
 
 ## Install
 
@@ -29,7 +29,7 @@ make build
 
 ```bash
 cd your-repo
-wiki-engine init
+wiki-engine init                    # Or: wiki-engine init --tools=auto (or --tools=antigravity,claude)
 # Edit .wikirc to set your ignore patterns
 # Edit wiki/prologue/repo-map.md with your project's architecture
 wiki-engine lint

@@ -34,7 +34,7 @@ done
 
 nw="$out/nowiki"
 rm -rf "${nw:?}/$wiki" "$nw/.wiki-instructions" "$nw/.wikirc" "$nw/.pi/skills/wiki" \
-  "$nw/.github/instructions/wiki-maintainer.instructions.md"
+  "$nw/.github/instructions/wiki-maintainer.instructions.md" "$nw"/.agents/skills/wiki-*
 rm -f "$nw"/.github/prompts/wiki-*.prompt.md
 for f in CLAUDE.md AGENTS.md; do
   [ -f "$nw/$f" ] || continue

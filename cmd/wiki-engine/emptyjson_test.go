@@ -100,7 +100,7 @@ func TestSyncPromptsJSONHasNoNullLists(t *testing.T) {
 	if err := os.Chdir(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
-	out := captureStdout(t, func() { runSyncPrompts(true) })
+	out := captureStdout(t, func() { runSyncPrompts([]string{"wiki-engine", "sync-prompts"}, true) })
 	var env map[string]interface{}
 	if err := json.Unmarshal([]byte(out), &env); err != nil {
 		t.Fatalf("invalid JSON: %v\n%s", err, out)

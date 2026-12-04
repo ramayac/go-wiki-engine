@@ -26,8 +26,9 @@ type Config struct {
 	ContextMaxBytes    int     // max byte budget in bounded context output (0 = unlimited)
 	WatchInterval      int     // seconds between watch polls (0 = disabled)
 	FailSeverity       string  // severity above/equal to which lint fails: error, warn, info
-	IssuePattern       string  // optional regex for validating issue reference keys
-	SchemaVersion      string  // optional schema version override (default "2")
+	IssuePattern       string   // optional regex for validating issue reference keys
+	SchemaVersion      string   // optional schema version override (default "2")
+	Tools              []string // optional AI tool harnesses to manage (empty = all)
 }
 
 // DefaultConfig returns a Config with sensible defaults.
@@ -71,7 +72,9 @@ func Load(dir string) (*Config, error) {
 
 	cfg := DefaultConfig()
 	var inIgnore bool
+	var inTools bool
 	hasIgnore := false
+	hasTools := false
 
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
@@ -79,6 +82,43 @@ func Load(dir string) (*Config, error) {
 
 		// Skip comments and blank lines.
 		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		// End of tools array.
+		if inTools {
+			if line == "]" {
+				inTools = false
+				continue
+			}
+			val := strings.TrimRight(line, ",")
+			val = strings.TrimSuffix(val, "]")
+			val = strings.Trim(val, `"`)
+			val = strings.TrimSpace(val)
+			if val != "" {
+				cfg.Tools = append(cfg.Tools, val)
+			}
+			continue
+		}
+
+		// Start of tools array.
+		if strings.HasPrefix(line, "tools") && strings.Contains(line, "[") {
+			if !hasTools {
+				cfg.Tools = nil
+				hasTools = true
+			}
+			open := strings.Index(line, "[")
+			closeIdx := strings.Index(line, "]")
+			if closeIdx > open {
+				for _, entry := range strings.Split(line[open+1:closeIdx], ",") {
+					entry = strings.Trim(strings.TrimSpace(entry), `"`)
+					if entry != "" {
+						cfg.Tools = append(cfg.Tools, entry)
+					}
+				}
+				continue
+			}
+			inTools = true
 			continue
 		}
 

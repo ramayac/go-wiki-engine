@@ -335,6 +335,14 @@ func TestInstructionLayersIdentical(t *testing.T) {
 	if err1 != nil || err2 != nil || string(a) != string(b) {
 		problems = append(problems, ".pi/skills/wiki/SKILL.md differs from scaffold copy")
 	}
+	for _, w := range []string{"ingest", "plan", "query", "save", "seed", "upgrade"} {
+		rel := filepath.Join(".agents", "skills", "wiki-"+w, "SKILL.md")
+		a, err1 := os.ReadFile(filepath.Join(root, rel))
+		b, err2 := os.ReadFile(filepath.Join(root, "scaffold", rel))
+		if err1 != nil || err2 != nil || string(a) != string(b) {
+			problems = append(problems, filepath.ToSlash(rel)+" differs from scaffold copy")
+		}
+	}
 	if len(problems) > 0 {
 		t.Errorf("instruction layer drift:\n  %s", strings.Join(problems, "\n  "))
 	}
@@ -597,6 +605,12 @@ func TestPromptLifecycleRulesParity(t *testing.T) {
 		".wiki-instructions/save.md":            {"lifecycle", "superseded_by", "sources:", "wiki-engine lint", "wiki-engine check", "wiki-engine health"},
 		".wiki-instructions/plan.md":            {".wiki-engine/handoff.md"},
 		".pi/skills/wiki/SKILL.md":              {"lifecycle", "superseded_by", "sources:", "wiki-engine check", "wiki-engine schema"},
+		".agents/skills/wiki-ingest/SKILL.md":   {"name: wiki-ingest", "../../../.wiki-instructions/wiki-maintainer.md", "../../../.wiki-instructions/ingest.md"},
+		".agents/skills/wiki-plan/SKILL.md":     {"name: wiki-plan", "../../../.wiki-instructions/wiki-maintainer.md", "../../../.wiki-instructions/plan.md"},
+		".agents/skills/wiki-query/SKILL.md":    {"name: wiki-query", "../../../.wiki-instructions/wiki-maintainer.md", "../../../.wiki-instructions/query.md"},
+		".agents/skills/wiki-save/SKILL.md":     {"name: wiki-save", "../../../.wiki-instructions/wiki-maintainer.md", "../../../.wiki-instructions/save.md"},
+		".agents/skills/wiki-seed/SKILL.md":     {"name: wiki-seed", "../../../.wiki-instructions/wiki-maintainer.md", "../../../.wiki-instructions/seed.md"},
+		".agents/skills/wiki-upgrade/SKILL.md":  {"name: wiki-upgrade", "../../../.wiki-instructions/wiki-maintainer.md", "../../../.wiki-instructions/upgrade.md"},
 	}
 	for rel, wants := range checks {
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
@@ -633,6 +647,7 @@ func TestWikircExampleCoversAllConfigKeys(t *testing.T) {
 		"context_max_bytes",
 		"watch_interval",
 		"fail_severity",
+		"tools",
 		"ignore",
 	} {
 		if !strings.Contains(text, key) {

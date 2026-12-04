@@ -6,4 +6,5 @@ Start here: **[wiki/index.md](wiki/index.md)**
 
 The wiki covers architecture, conventions, active phases, and the project change log.
 To update or query the wiki, use the tool-specific workflows in
-`.github/prompts/` (GitHub Copilot) or `.claude/commands/` (Claude Code).
+`.github/prompts/` (GitHub Copilot), `.claude/commands/` (Claude Code),
+or `.agents/skills/` (Antigravity).

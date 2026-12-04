@@ -343,6 +343,51 @@ context_max_bytes = 8192
 	}
 }
 
+func TestLoadToolsArray(t *testing.T) {
+	t.Run("single-line with alias and dedup", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".wikirc"),
+			[]byte("wiki_dir = \"wiki\"\ntools = [\"gemini\", \"claude\", \"antigravity\"]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := Load(dir)
+		if err != nil {
+			t.Fatalf("Load failed: %v", err)
+		}
+		want := []string{"antigravity", "claude"}
+		if len(cfg.Tools) != len(want) || cfg.Tools[0] != want[0] || cfg.Tools[1] != want[1] {
+			t.Errorf("cfg.Tools = %v, want %v", cfg.Tools, want)
+		}
+	})
+
+	t.Run("multi-line", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".wikirc"),
+			[]byte("tools = [\n  \"copilot\",\n  \"pi\",\n]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := Load(dir)
+		if err != nil {
+			t.Fatalf("Load failed: %v", err)
+		}
+		want := []string{"copilot", "pi"}
+		if len(cfg.Tools) != len(want) || cfg.Tools[0] != want[0] || cfg.Tools[1] != want[1] {
+			t.Errorf("cfg.Tools = %v, want %v", cfg.Tools, want)
+		}
+	})
+
+	t.Run("rejects unknown tool", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".wikirc"),
+			[]byte("tools = [\"antigravity\", \"bogus\"]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(dir); err == nil {
+			t.Error("expected error for unknown tool in .wikirc")
+		}
+	})
+}
+
 func TestStrictNumericParsing(t *testing.T) {
 	// Garbage must fall back — not become a digit-salad value.
 	for _, in := range []string{"1.5", "12x", "abc"} {

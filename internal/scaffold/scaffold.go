@@ -67,17 +67,6 @@ var userOwnedFiles = map[string]bool{
 	skillDir + "/questions.md": true,
 }
 
-// syncPrefixes are the embedded directories that init and sync-prompts keep in
-// step with the engine. The instruction layers come first.
-var syncPrefixes = []string{
-	"files/.wiki-instructions",
-	"files/.github/prompts",
-	"files/.github/instructions",
-	"files/.claude/commands",
-	"files/.pi/skills",
-	"files/" + skillDir,
-}
-
 // warnOut receives one-line notices such as backups. Tests replace it.
 var warnOut io.Writer = os.Stderr
 
@@ -200,9 +189,38 @@ func writeManagedFile(dest, rel string, data []byte) error {
 }
 
 func renderShimBlock(name, wikiDir string) string {
+	return renderShimBlockForTools(name, wikiDir, AllTools())
+}
+
+func renderShimBlockForTools(name, wikiDir string, tools []string) string {
 	heading := "# AI Agent Instructions"
 	if name == "CLAUDE.md" {
 		heading = "# Claude Instructions"
+	}
+	var refs []string
+	if slices.Contains(tools, "copilot") {
+		refs = append(refs, "`.github/prompts/` (GitHub Copilot)")
+	}
+	if slices.Contains(tools, "claude") {
+		refs = append(refs, "`.claude/commands/` (Claude Code)")
+	}
+	if slices.Contains(tools, "antigravity") {
+		refs = append(refs, "`.agents/skills/` (Antigravity)")
+	}
+	if slices.Contains(tools, "pi") && len(refs) == 0 {
+		refs = append(refs, "`.pi/skills/wiki/` (pi.dev)")
+	}
+	if len(refs) == 0 {
+		refs = append(refs, "`.wiki-instructions/`")
+	}
+	var workflowList string
+	switch len(refs) {
+	case 1:
+		workflowList = refs[0]
+	case 2:
+		workflowList = refs[0] + " or " + refs[1]
+	default:
+		workflowList = strings.Join(refs[:len(refs)-1], ", ") + ", or " + refs[len(refs)-1]
 	}
 	return fmt.Sprintf(`%s
 %s
@@ -213,8 +231,8 @@ Start here: **[%s/index.md](%s/index.md)**
 
 The wiki covers architecture, conventions, active phases, and the project change log.
 To update or query the wiki, use the tool-specific workflows in
-`+"`.github/prompts/`"+` (GitHub Copilot) or `+"`.claude/commands/`"+` (Claude Code).
-%s`, shimStartMarker, heading, wikiDir, wikiDir, shimEndMarker)
+%s.
+%s`, shimStartMarker, heading, wikiDir, wikiDir, workflowList, shimEndMarker)
 }
 
 // isPristineLegacyShim reports whether data matches the unedited v1 scaffold shim.
@@ -232,10 +250,10 @@ func isPristineLegacyShim(name string, data []byte) bool {
 //   - Pristine v1 shim: refresh to versioned v2 shim.
 //   - Contains versioned marker block: refresh ONLY the fenced block, preserving surrounding user edits.
 //   - Existing user-authored file without marker: append fenced pointer block (unless it already references wikiDir/index.md).
-func reconcileShims(destDir, wikiDir string, appendToUser bool) (updated []string, preserved []string, err error) {
-	for _, name := range shimFiles {
+func reconcileShims(destDir, wikiDir string, appendToUser bool, tools []string) (updated []string, preserved []string, err error) {
+	for _, name := range shimFilesForTools(tools) {
 		dest := filepath.Join(destDir, name)
-		block := renderShimBlock(name, wikiDir)
+		block := renderShimBlockForTools(name, wikiDir, tools)
 		if err := guardWrite(destDir, dest); err != nil {
 			return updated, preserved, err
 		}
@@ -301,17 +319,28 @@ func Init(destDir, wikiDir string) error {
 	return err
 }
 
-// SyncPrompts overwrites the .wiki-instructions/, .github/prompts/,
-// .github/instructions/, .claude/commands/, .pi/skills/, and
-// .claude/skills/wiki-benchmark/ files in destDir with the current embedded
-// versions. It creates the user-owned questions.md when missing and never
-// overwrites it. It does not touch wiki/ content or .wikirc.
+// SyncPrompts overwrites the configured prompt and skill layers in destDir
+// with the current embedded versions. It honors `tools` in `.wikirc` when set,
+// or syncs all tool layers otherwise. It creates the user-owned questions.md
+// when missing and never overwrites it. It does not touch wiki/ content or .wikirc.
 func SyncPrompts(destDir string) (updated, removed []string, err error) {
-	prefixes := syncPrefixes
+	updated, removed, _, _, err = SyncPromptsWithTools(destDir, "")
+	return updated, removed, err
+}
+
+// SyncPromptsWithTools syncs the prompt and skill layers for the tools named
+// by toolsSpec (or .wikirc / all when empty). It returns the updated files,
+// removed files, resolved tool list, and any auto-detection reasons.
+func SyncPromptsWithTools(destDir, toolsSpec string) (updated, removed, tools, detected []string, err error) {
+	tools, detected, _, err = resolveTools(destDir, toolsSpec)
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	prefixes := syncPrefixesForTools(tools)
 	for _, prefix := range prefixes {
 		err := syncEmbeddedDir(destDir, prefix, &updated)
 		if err != nil {
-			return updated, removed, err
+			return updated, removed, tools, detected, err
 		}
 	}
 
@@ -320,9 +349,9 @@ func SyncPrompts(destDir string) (updated, removed []string, err error) {
 	// In sync-prompts, create missing shims and refresh fenced/pristine shims
 	// without appending to custom user-edited shims (preserving exact backward compat).
 	wikiDir := detectWikiDir(destDir, "wiki")
-	shims, _, err := reconcileShims(destDir, wikiDir, false)
+	shims, _, err := reconcileShims(destDir, wikiDir, false, tools)
 	updated = append(updated, shims...)
-	return updated, removed, err
+	return updated, removed, tools, detected, err
 }
 
 // retiredManagedFiles are files earlier releases shipped in the sync

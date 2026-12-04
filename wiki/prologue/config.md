@@ -42,6 +42,14 @@ schema_version = "2"
 | Default | `"2"` |
 |--------:|-------|
 
+### `tools`
+Optional list of AI tool harnesses managed by `wiki-engine init` and `wiki-engine sync-prompts`. Valid entries are `antigravity` (alias `gemini`), `claude`, `copilot`, `pi`, and `all`. When absent, the engine manages all tools. Pass `wiki-engine init --tools=auto` to detect tools from repository markers and active agent environment variables, or `--tools=<list>` to pick specific tools and save them here.
+```
+tools = ["antigravity", "claude"]
+```
+| Default | `[]` (all tools) |
+|--------:|------------------|
+
 ### `context_max_pages` / `context_max_bytes`
 Bounds for `wiki-engine context` catalog output (reports `truncated: true` and `truncated_reason` when reached; `0` disables a bound).
 ```

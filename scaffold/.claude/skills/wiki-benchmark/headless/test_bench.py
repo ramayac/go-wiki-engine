@@ -182,6 +182,7 @@ class BuildWorkspaces(unittest.TestCase):
             w + '/index.md': '# index\n', 'src/a.go': 'package a\n',
             '.wiki-instructions/ingest.md': 'i', '.wikirc': 'x = 1\n',
             '.pi/skills/wiki/SKILL.md': 's',
+            '.agents/skills/wiki-query/SKILL.md': 'q', '.agents/skills/other/SKILL.md': 'o',
             '.github/prompts/wiki-query.prompt.md': 'q', '.github/prompts/other.prompt.md': 'o',
             '.github/instructions/wiki-maintainer.instructions.md': 'm',
             '.claude/commands/wiki-query.md': 'q', '.claude/commands/other.md': 'o',
@@ -210,9 +211,11 @@ class BuildWorkspaces(unittest.TestCase):
         try:
             a, b = ws['A'], ws['B']
             for rel in (self.wiki, '.wiki-instructions', '.wikirc', '.pi/skills/wiki', 'AGENTS.md',
+                        '.agents/skills/wiki-query',
                         '.claude/commands/wiki-query.md', '.github/prompts/wiki-query.prompt.md',
                         '.github/instructions/wiki-maintainer.instructions.md'):
                 self.assertFalse(self.exists(a, rel), rel)
+            self.assertTrue(self.exists(a, '.agents/skills/other/SKILL.md'))
             self.assertTrue(self.exists(a, '.claude/commands/other.md'))
             self.assertTrue(self.exists(a, '.github/prompts/other.prompt.md'))
             self.assertTrue(self.exists(a, 'src/a.go'))
