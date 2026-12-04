@@ -148,9 +148,10 @@ func usage(out io.Writer) {
 Usage: wiki-engine [--json] <command> [arguments]
 
 Commands:
-  init [wiki-dir] [--wiki-dir=<name>]
-                           Scaffold or reconcile a wiki (or rename with --wiki-dir)
-  sync-prompts             Update all tool instruction layers to the latest version
+  init [wiki-dir] [--wiki-dir=<name>] [--tools=<auto|all|list>]
+                           Scaffold or reconcile a wiki (or rename with --wiki-dir; select AI tools with --tools)
+  sync-prompts [--tools=<auto|all|list>]
+                           Update configured tool instruction layers to the latest version
   schema [--type=<t>] [--section=<s>]
                            Print the embedded wiki schema, lifecycle rules, or page templates
   list [--active]          List all wiki files (or active pages only)

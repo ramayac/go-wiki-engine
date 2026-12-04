@@ -20,6 +20,11 @@ default_diff = "main...HEAD"
 # Schema version identifier.
 # schema_version = "2"
 
+# Optional list of AI tool harnesses managed by `init` and `sync-prompts`.
+# Values: "antigravity" (alias "gemini"), "claude", "copilot", "pi", or "all".
+# Omit to manage all tool harnesses. Pass `wiki-engine init --tools=auto` to detect.
+# tools = ["antigravity", "claude"]
+
 # Number of log entries shown by log-tail.
 log_lines = 10
 

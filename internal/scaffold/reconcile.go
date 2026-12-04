@@ -13,8 +13,9 @@ import (
 
 // ReconcileOptions configures idempotent setup and explicit wiki directory rename.
 type ReconcileOptions struct {
-	WikiDir  string // target wiki directory name (defaults to existing .wikirc or "wiki")
-	RenameTo string // when set, explicitly rename the existing managed wiki to this segment
+	WikiDir   string // target wiki directory name (defaults to existing .wikirc or "wiki")
+	RenameTo  string // when set, explicitly rename the existing managed wiki to this segment
+	ToolsSpec string // optional --tools spec ("auto", "all", or comma-separated tool names)
 }
 
 // ReconcileResult reports what `init` / reconciliation created, updated, preserved, or renamed.
@@ -22,6 +23,8 @@ type ReconcileResult struct {
 	WikiDir        string   `json:"wiki_dir"`
 	Mode           string   `json:"mode"` // "init", "reconcile", "rename"
 	RenamedFrom    string   `json:"renamed_from,omitempty"`
+	Tools          []string `json:"tools,omitempty"`
+	Detected       []string `json:"detected,omitempty"`
 	Created        []string `json:"created,omitempty"`
 	Updated        []string `json:"updated,omitempty"`
 	Removed        []string `json:"removed,omitempty"`
@@ -32,6 +35,12 @@ type ReconcileResult struct {
 // Reconcile performs either initial bootstrap, idempotent reconciliation of an
 // existing managed wiki, or an explicit wiki directory rename.
 func Reconcile(destDir string, opts ReconcileOptions) (*ReconcileResult, error) {
+	// Resolve active tool harnesses before making any writes.
+	tools, detected, persistTools, err := resolveTools(destDir, opts.ToolsSpec)
+	if err != nil {
+		return nil, err
+	}
+
 	// Detect existing managed wiki before modifying anything.
 	existingWikiDir := detectManagedWiki(destDir)
 
@@ -41,7 +50,7 @@ func Reconcile(destDir string, opts ReconcileOptions) (*ReconcileResult, error) 
 			return nil, err
 		}
 		if existingWikiDir != "" && existingWikiDir != opts.RenameTo {
-			return renameAndReconcile(destDir, existingWikiDir, opts.RenameTo)
+			return renameAndReconcile(destDir, existingWikiDir, opts.RenameTo, opts.ToolsSpec)
 		}
 		// If no existing wiki yet, treat RenameTo as the desired new wiki_dir.
 		opts.WikiDir = opts.RenameTo
@@ -87,8 +96,10 @@ func Reconcile(destDir string, opts ReconcileOptions) (*ReconcileResult, error) 
 	}
 
 	res := &ReconcileResult{
-		WikiDir: wikiDir,
-		Mode:    "init",
+		WikiDir:  wikiDir,
+		Mode:     "init",
+		Tools:    tools,
+		Detected: detected,
 	}
 	if isExisting {
 		res.Mode = "reconcile"
@@ -188,8 +199,23 @@ func Reconcile(destDir string, opts ReconcileOptions) (*ReconcileResult, error) 
 		return nil, err
 	}
 
-	// 2. Reconcile prompt files, tool symlinks, and retired managed files.
-	prefixes := syncPrefixes
+	// 2. Persist explicit --tools choice to .wikirc so future init/sync-prompts keep it.
+	if persistTools {
+		wikircPath := filepath.Join(destDir, ".wikirc")
+		if err := guardWrite(destDir, wikircPath); err != nil {
+			return nil, err
+		}
+		changed, terr := ensureWikircToolsEntry(wikircPath, tools)
+		if terr != nil {
+			return nil, terr
+		}
+		if changed {
+			res.Updated = append(res.Updated, ".wikirc")
+		}
+	}
+
+	// 3. Reconcile prompt files, tool symlinks, and retired managed files for selected tools.
+	prefixes := syncPrefixesForTools(tools)
 	for _, prefix := range prefixes {
 		if err := syncEmbeddedDir(destDir, prefix, &res.Updated); err != nil {
 			return nil, err
@@ -197,9 +223,9 @@ func Reconcile(destDir string, opts ReconcileOptions) (*ReconcileResult, error) 
 	}
 	cleanOrphanedFiles(destDir, prefixes, &res.Removed)
 
-	// 3. Reconcile root shims (AGENTS.md, CLAUDE.md): append fenced block to
-	//    user-authored shims on init/reconcile without overwriting user content.
-	shimUpdated, shimPreserved, err := reconcileShims(destDir, wikiDir, true)
+	// 4. Reconcile root shims (AGENTS.md, plus CLAUDE.md when claude is selected):
+	//    append fenced block to user-authored shims on init/reconcile without overwriting user content.
+	shimUpdated, shimPreserved, err := reconcileShims(destDir, wikiDir, true, tools)
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +278,7 @@ func ensureGitignoreEntry(destDir string) (bool, error) {
 	return true, os.WriteFile(path, []byte(text), 0o644)
 }
 
-func renameAndReconcile(destDir, oldWikiDir, newWikiDir string) (*ReconcileResult, error) {
+func renameAndReconcile(destDir, oldWikiDir, newWikiDir, toolsSpec string) (*ReconcileResult, error) {
 	oldAbs, err := paths.ResolveWikiRoot(destDir, oldWikiDir)
 	if err != nil {
 		return nil, err
@@ -291,7 +317,7 @@ func renameAndReconcile(destDir, oldWikiDir, newWikiDir string) (*ReconcileResul
 	}
 
 	// Reconcile prompts, ignore entries, and shims against the new wikiDir.
-	res, err := Reconcile(destDir, ReconcileOptions{WikiDir: newWikiDir})
+	res, err := Reconcile(destDir, ReconcileOptions{WikiDir: newWikiDir, ToolsSpec: toolsSpec})
 	if err != nil {
 		return nil, err
 	}
@@ -327,11 +353,10 @@ func isPromptLayerPath(rel string) bool {
 	s := filepath.ToSlash(rel)
 	for _, p := range []string{
 		".wiki-instructions",
-		".github/prompts",
-		".github/instructions",
-		".claude/commands",
-		".pi/skills",
-		skillDir,
+		".github",
+		".claude",
+		".pi",
+		".agents",
 	} {
 		if s == p || strings.HasPrefix(s, p+"/") {
 			return true

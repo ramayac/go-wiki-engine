@@ -28,6 +28,9 @@ test -d wiki || { echo "FAIL: wiki/ not created"; exit 1; }
 test -f .wikirc || { echo "FAIL: .wikirc not created"; exit 1; }
 test -f .github/prompts/wiki-ingest.prompt.md || { echo "FAIL: prompts missing"; exit 1; }
 test -d .pi/skills/wiki || { echo "FAIL: pi skill missing"; exit 1; }
+for w in seed ingest query plan save upgrade; do
+  test -f ".agents/skills/wiki-$w/SKILL.md" || { echo "FAIL: Antigravity skill wiki-$w missing"; exit 1; }
+done
 echo "  ok"
 
 # Test: tool layers are symlinks (skip on platforms without symlink support)
@@ -54,6 +57,35 @@ git config user.email "test@test"
 git config user.name "Test"
 "$BIN" --json init
 test -d wiki || { echo "FAIL: --json init did not create wiki/"; exit 1; }
+cd "$TMPDIR"
+echo "  ok"
+
+# Test: --tools selective install and auto-detection
+echo "--- init --tools ---"
+mkdir -p "$TMPDIR/toolstest"
+cd "$TMPDIR/toolstest"
+git init -q -b main
+git config user.email "test@test"
+git config user.name "Test"
+"$BIN" init --tools=antigravity
+test -f .agents/skills/wiki-ingest/SKILL.md || { echo "FAIL: antigravity skill missing"; exit 1; }
+test -f AGENTS.md || { echo "FAIL: AGENTS.md missing"; exit 1; }
+test ! -e .claude || { echo "FAIL: .claude should not exist for --tools=antigravity"; exit 1; }
+test ! -e .github || { echo "FAIL: .github should not exist for --tools=antigravity"; exit 1; }
+test ! -e .pi || { echo "FAIL: .pi should not exist for --tools=antigravity"; exit 1; }
+test ! -e CLAUDE.md || { echo "FAIL: CLAUDE.md should not exist for --tools=antigravity"; exit 1; }
+grep -q 'tools = \["antigravity"\]' .wikirc || { echo "FAIL: tools not persisted in .wikirc"; exit 1; }
+"$BIN" sync-prompts
+test ! -e .claude || { echo "FAIL: sync-prompts should honor .wikirc tools"; exit 1; }
+
+mkdir -p "$TMPDIR/autotest"
+cd "$TMPDIR/autotest"
+git init -q -b main
+git config user.email "test@test"
+git config user.name "Test"
+env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u PI_CODING_AGENT_DIR ANTIGRAVITY_AGENT=1 "$BIN" init --tools=auto
+test -f .agents/skills/wiki-ingest/SKILL.md || { echo "FAIL: auto-detected antigravity skill missing"; exit 1; }
+test ! -e .claude || { echo "FAIL: auto should not install unselected .claude"; exit 1; }
 cd "$TMPDIR"
 echo "  ok"
 

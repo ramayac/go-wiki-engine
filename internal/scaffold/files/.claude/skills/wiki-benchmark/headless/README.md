@@ -61,7 +61,7 @@ with `--arms A,B,C,D --hook-settings FILE`. The script copies `FILE` to
 1. Stop if a parent directory of the workspace root has a `CLAUDE.md`.
 2. Extract `git archive HEAD`.
 3. All workspaces: remove the skill directory `.claude/skills/wiki-benchmark`, so no arm reads the answer keys. Also remove the questions file when it is inside the repository, and each `--exclude PATH`. A path must be relative to the repository root and stay inside it. The run stops on an absolute path or a path with `..`.
-4. `NOWIKI`: remove the wiki directory (`wiki_dir` from `.wikirc`, default `wiki`), the engine tooling (`.wiki-instructions/`, `.wikirc`, `.pi/skills/wiki/`, `.claude/commands/wiki-*`, `.github/prompts/wiki-*`, `.github/instructions/wiki-maintainer.instructions.md`), and the fenced block from `<!-- wiki-engine:shim:v2 -->` to `<!-- /wiki-engine:shim -->` in `CLAUDE.md` and `AGENTS.md`. A file that held only that block is removed.
+4. `NOWIKI`: remove the wiki directory (`wiki_dir` from `.wikirc`, default `wiki`), the engine tooling (`.wiki-instructions/`, `.wikirc`, `.pi/skills/wiki/`, `.agents/skills/wiki-*`, `.claude/commands/wiki-*`, `.github/prompts/wiki-*`, `.github/instructions/wiki-maintainer.instructions.md`), and the fenced block from `<!-- wiki-engine:shim:v2 -->` to `<!-- /wiki-engine:shim -->` in `CLAUDE.md` and `AGENTS.md`. A file that held only that block is removed.
 5. Leak check: stop if any workspace file contains the first 80 characters of a question. The check does not look for the answer keys.
 6. `git init` and one commit. The workspace has no history, so arm A cannot read the wiki through `git show`.
 

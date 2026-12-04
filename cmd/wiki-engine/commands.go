@@ -30,11 +30,15 @@ type argSpec struct {
 
 var commandArgSpecs = map[string]argSpec{
 	"init": {
-		prefixes:   []string{"--wiki-dir="},
-		valueFlags: map[string]bool{"--wiki-dir": true},
+		prefixes:   []string{"--wiki-dir=", "--tools="},
+		valueFlags: map[string]bool{"--wiki-dir": true, "--tools": true},
 		maxPos:     1,
 	},
-	"sync-prompts": {maxPos: 0},
+	"sync-prompts": {
+		prefixes:   []string{"--tools="},
+		valueFlags: map[string]bool{"--tools": true},
+		maxPos:     0,
+	},
 	"schema": {
 		prefixes:   []string{"--type=", "--section="},
 		valueFlags: map[string]bool{"--type": true, "--section": true},
@@ -212,6 +216,7 @@ func runInit(args []string, useJSON bool) {
 	}
 	var wikiDir string
 	var renameTo string
+	var toolsSpec string
 	for i := 2; i < len(args); i++ {
 		a := args[i]
 		if a == "--" {
@@ -226,12 +231,27 @@ func runInit(args []string, useJSON bool) {
 			renameTo = args[i]
 			continue
 		}
+		if strings.HasPrefix(a, "--tools=") {
+			toolsSpec = strings.TrimPrefix(a, "--tools=")
+			continue
+		}
+		if a == "--tools" && i+1 < len(args) {
+			i++
+			toolsSpec = args[i]
+			continue
+		}
 		wikiDir = a
+	}
+	if toolsSpec != "" {
+		if _, _, err := scaffold.ParseToolsSpec(toolsSpec); err != nil {
+			usageFatal(err)
+		}
 	}
 
 	res, err := scaffold.Reconcile(dir, scaffold.ReconcileOptions{
-		WikiDir:  wikiDir,
-		RenameTo: renameTo,
+		WikiDir:   wikiDir,
+		RenameTo:  renameTo,
+		ToolsSpec: toolsSpec,
 	})
 	if err != nil {
 		fatal(err)
@@ -240,14 +260,17 @@ func runInit(args []string, useJSON bool) {
 		writeJSON(res)
 		return
 	}
+	if len(res.Detected) > 0 {
+		fmt.Fprintf(os.Stderr, "detected tools: %s\n", strings.Join(res.Detected, ", "))
+	}
 	switch res.Mode {
 	case "rename":
 		fmt.Fprintf(os.Stderr, "renamed wiki directory %s/ → %s/ and reconciled .wikirc, prompts, and shims\n", res.RenamedFrom, res.WikiDir)
 	case "reconcile":
-		fmt.Fprintf(os.Stderr, "reconciled %s/: %d created, %d updated, %d removed, %d preserved\n",
-			res.WikiDir, len(res.Created), len(res.Updated), len(res.Removed), len(res.Preserved))
+		fmt.Fprintf(os.Stderr, "reconciled %s/: %d created, %d updated, %d removed, %d preserved (tools: %s)\n",
+			res.WikiDir, len(res.Created), len(res.Updated), len(res.Removed), len(res.Preserved), strings.Join(res.Tools, ", "))
 	default:
-		fmt.Fprintf(os.Stderr, "initialized %s/ with wiki scaffold, .wikirc, prompts, instructions, AGENTS.md/CLAUDE.md shims, .claude/commands/, and .pi/skills/\n", res.WikiDir)
+		fmt.Fprintf(os.Stderr, "initialized %s/ with wiki scaffold, .wikirc, instructions, and tools: %s\n", res.WikiDir, strings.Join(res.Tools, ", "))
 		fmt.Fprintln(os.Stderr, "next steps:")
 		fmt.Fprintln(os.Stderr, "  1. Edit .wikirc to set your ignore patterns")
 		fmt.Fprintf(os.Stderr, "  2. Edit %s/prologue/repo-map.md with your project's architecture\n", res.WikiDir)
@@ -255,11 +278,30 @@ func runInit(args []string, useJSON bool) {
 	}
 }
 
-func runSyncPrompts(useJSON bool) {
+func runSyncPrompts(args []string, useJSON bool) {
 	dir, err := os.Getwd()
 	if err != nil {
 		fatal(err)
 	}
+	var toolsSpec string
+	for i := 2; i < len(args); i++ {
+		a := args[i]
+		if strings.HasPrefix(a, "--tools=") {
+			toolsSpec = strings.TrimPrefix(a, "--tools=")
+			continue
+		}
+		if a == "--tools" && i+1 < len(args) {
+			i++
+			toolsSpec = args[i]
+			continue
+		}
+	}
+	if toolsSpec != "" {
+		if _, _, err := scaffold.ParseToolsSpec(toolsSpec); err != nil {
+			usageFatal(err)
+		}
+	}
+
 	cfg, err := config.Load(dir)
 	if err != nil {
 		fatal(err)
@@ -272,9 +314,12 @@ func runSyncPrompts(useJSON bool) {
 		}
 	}
 
-	updated, removed, err := scaffold.SyncPrompts(dir)
+	updated, removed, tools, detected, err := scaffold.SyncPromptsWithTools(dir, toolsSpec)
 	if err != nil {
 		fatal(err)
+	}
+	if len(detected) > 0 {
+		_, _ = fmt.Fprintf(os.Stderr, "detected tools: %s\n", strings.Join(detected, ", "))
 	}
 	for _, f := range updated {
 		_, _ = fmt.Fprintf(os.Stderr, "updated %s\n", f)
@@ -282,7 +327,7 @@ func runSyncPrompts(useJSON bool) {
 	for _, f := range removed {
 		_, _ = fmt.Fprintf(os.Stderr, "removed %s\n", f)
 	}
-	_, _ = fmt.Fprintf(os.Stderr, "sync-prompts: %d updated, %d removed\n", len(updated), len(removed))
+	_, _ = fmt.Fprintf(os.Stderr, "sync-prompts: %d updated, %d removed (tools: %s)\n", len(updated), len(removed), strings.Join(tools, ", "))
 
 	if len(preExistingShims) > 0 {
 		_, _ = fmt.Fprintf(os.Stderr, "\ntip: %s already exist and custom content was preserved.\n", strings.Join(preExistingShims, " and "))
@@ -290,11 +335,16 @@ func runSyncPrompts(useJSON bool) {
 	}
 
 	if useJSON {
-		writeJSON(map[string]interface{}{
+		out := map[string]interface{}{
+			"tools":           nonNil(tools),
 			"updated":         nonNil(updated),
 			"removed":         nonNil(removed),
 			"shims_preserved": nonNil(preExistingShims),
-		})
+		}
+		if len(detected) > 0 {
+			out["detected"] = detected
+		}
+		writeJSON(out)
 	}
 }
 

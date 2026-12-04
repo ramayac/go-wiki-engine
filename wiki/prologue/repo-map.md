@@ -20,7 +20,7 @@ sources:
 
 ## Purpose
 
-go-wiki-engine is a deterministic Go CLI tool for managing repo-local wikis. It provides the plumbing layer (path-contained inspection, real YAML frontmatter parsing, single-read linting, branch-aware citation checks, graph navigation, and idempotent scaffolding) while AI agent slash commands handle the intelligence layer for GitHub Copilot, Claude Code, and pi.dev.
+go-wiki-engine is a deterministic Go CLI tool for managing repo-local wikis. It provides the plumbing layer (path-contained inspection, real YAML frontmatter parsing, single-read linting, branch-aware citation checks, graph navigation, and idempotent scaffolding) while AI agent slash commands and skills handle the intelligence layer for GitHub Copilot, Claude Code, pi.dev, and Antigravity.
 
 ## Architecture
 
@@ -47,8 +47,8 @@ internal/audit/         Repo-wide reference, action-pin SHA, schema, prompt, and
 
 | Command | What it does |
 |---|---|
-| `init [wiki-dir] [--wiki-dir=<name>]` | Scaffold a new wiki, idempotently reconcile an existing managed wiki, or safely rename with `--wiki-dir`. Also creates `<wiki_dir>/vocabulary.yaml` (never overwritten), installs the benchmark skill, and adds `.wiki-engine/` to an existing `.gitignore` |
-| `sync-prompts` | Compatibility command to update `.wiki-instructions/`, `.github/`, `.claude/commands/`, `.pi/skills/`, and `.claude/skills/wiki-benchmark/`. Deletes a retired prompt (`onboard`, `lint`, `refresh`, `watch`) when it is unchanged and moves an edited one to `<name>.bak`. Never overwrites the user-owned `questions.md` of the skill |
+| `init [wiki-dir] [--wiki-dir=<name>] [--tools=<auto\|all\|list>]` | Scaffold a new wiki, idempotently reconcile an existing managed wiki, or safely rename with `--wiki-dir`. Use `--tools` to install only selected AI tool harnesses (`antigravity`, `claude`, `copilot`, `pi`, `all`, or `auto`) and persist `tools = [...]` in `.wikirc`. Also creates `<wiki_dir>/vocabulary.yaml` (never overwritten), installs the benchmark skill when `claude` is enabled, and adds `.wiki-engine/` to an existing `.gitignore` |
+| `sync-prompts [--tools=<auto\|all\|list>]` | Compatibility command to update the configured tool instruction layers (`.wiki-instructions/`, plus selected `.github/`, `.claude/commands/`, `.pi/skills/`, `.agents/skills/`, and `.claude/skills/wiki-benchmark/`). Honors `tools` in `.wikirc` unless overridden by `--tools`. Deletes a retired prompt (`onboard`, `lint`, `refresh`, `watch`) when it is unchanged and moves an edited one to `<name>.bak`. Never overwrites the user-owned `questions.md` of the skill |
 | `schema [--type=<t>] [--section=<s>]` | Print the embedded v2 wiki schema, lifecycle rules, or page templates |
 | `list [--active]` | List all contained wiki files (or active pages only) |
 | `headings` | List all Markdown headings across wiki files |

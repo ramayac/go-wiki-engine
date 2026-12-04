@@ -8,6 +8,12 @@ description: "Append-only timeline of wiki maintenance activity."
 
 Append-only timeline of wiki maintenance activity.
 
+## [2026-12-04] ingest | add Antigravity skill support and selective --tools init
+
+- Added six Antigravity skills (`wiki-seed`, `wiki-ingest`, `wiki-query`, `wiki-plan`, `wiki-save`, `wiki-upgrade`) under `.agents/skills/` in `scaffold/` and the repository root. Each skill points to `.wiki-instructions/wiki-maintainer.md` and its canonical workflow file.
+- Added `--tools=<auto|all|list>` on `init` and `sync-prompts`, plus `tools = [...]` in `.wikirc` (supporting `antigravity`/`gemini`, `claude`, `copilot`, `pi`, `all`, and `auto` detection from repo markers and agent env vars). See [config.md](config.md) and [repo-map.md](repo-map.md).
+- Wired `.agents/skills` into `init`, `sync-prompts`, root `AGENTS.md` shims, benchmark stripping (`prepare.sh` and `bench.py`), and safety, audit, and integration tests. See [repo-map.md](repo-map.md).
+
 ## [2026-11-23] audit | v3 audit — tilde-fence lint fix, performance passes, and .wikirc.example sync
 
 - Updated `markers` and `duplicate-content` in `internal/lint/checkers_freshness.go` to use `model.FenceTracker` so `~~~` fenced code blocks are skipped consistently, and switched `duplicate-content` to iterate `shared` pairs directly (`O(|shared|)` instead of `O(P^2)`).

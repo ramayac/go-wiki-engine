@@ -49,6 +49,25 @@ func TestInit(t *testing.T) {
 		}
 	}
 
+	for _, w := range promptWorkflows {
+		p := filepath.Join(dest, ".agents", "skills", "wiki-"+w, "SKILL.md")
+		data, err := os.ReadFile(p)
+		if err != nil {
+			t.Errorf("missing Antigravity skill %s: %v", p, err)
+			continue
+		}
+		text := string(data)
+		for _, want := range []string{
+			"name: wiki-" + w,
+			"../../../.wiki-instructions/wiki-maintainer.md",
+			"../../../.wiki-instructions/" + w + ".md",
+		} {
+			if !strings.Contains(text, want) {
+				t.Errorf(".agents/skills/wiki-%s/SKILL.md missing %q", w, want)
+			}
+		}
+	}
+
 	if _, err := os.Stat(filepath.Join(dest, ".wikirc")); os.IsNotExist(err) {
 		t.Error("missing .wikirc")
 	}
@@ -422,6 +441,12 @@ func TestSyncPrompts(t *testing.T) {
 		".github/prompts/wiki-ingest.prompt.md",
 		".claude/commands/wiki-ingest.md",
 		".pi/skills/wiki/SKILL.md",
+		".agents/skills/wiki-ingest/SKILL.md",
+		".agents/skills/wiki-query/SKILL.md",
+		".agents/skills/wiki-seed/SKILL.md",
+		".agents/skills/wiki-save/SKILL.md",
+		".agents/skills/wiki-plan/SKILL.md",
+		".agents/skills/wiki-upgrade/SKILL.md",
 		"AGENTS.md",
 		"CLAUDE.md",
 	} {

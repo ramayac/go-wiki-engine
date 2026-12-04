@@ -392,9 +392,9 @@ func TestRunSyncPrompts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	runSyncPrompts(false)
+	runSyncPrompts([]string{"wiki-engine", "sync-prompts"}, false)
 
-	for _, want := range []string{".wiki-instructions/wiki-maintainer.md", ".github/prompts/wiki-ingest.prompt.md", ".pi/skills/wiki/SKILL.md"} {
+	for _, want := range []string{".wiki-instructions/wiki-maintainer.md", ".github/prompts/wiki-ingest.prompt.md", ".pi/skills/wiki/SKILL.md", ".agents/skills/wiki-ingest/SKILL.md"} {
 		if _, err := os.Stat(filepath.Join(dir, want)); err != nil {
 			t.Errorf("sync-prompts did not create %s: %v", want, err)
 		}
@@ -445,6 +445,8 @@ func TestMainReexec(t *testing.T) {
 		{"unknown command", root, []string{"nope"}, 2, "unknown command"},
 		{"json unknown command envelope", root, []string{"--json", "nope"}, 2, `"ok": false`},
 		{"unknown flag rejected", root, []string{"list", "--bogus"}, 2, "unknown flag"},
+		{"invalid init tools rejected", root, []string{"init", "--tools=bogus"}, 2, "unknown tool"},
+		{"invalid sync-prompts tools rejected", root, []string{"sync-prompts", "--tools=bogus"}, 2, "unknown tool"},
 		{"version", root, []string{"version"}, 0, "dev"},
 		{"list works", root, []string{"list"}, 0, "wiki/index.md"},
 		{"graph strict clean passes", root, []string{"graph", "--strict"}, 0, "== wiki graph =="},

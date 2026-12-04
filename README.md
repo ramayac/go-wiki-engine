@@ -2,7 +2,7 @@
 
 A global CLI tool for managing repo-local wikis. Provides the deterministic plumbing layer (inspection, single-read validation, branch-aware citation checks, graph navigation, and idempotent scaffolding) while **slash commands** in your AI tool of choice handle the intelligence layer — reading, deciding, and writing wiki content.
 
-Works with **GitHub Copilot**, **Claude Code**, and **pi.dev**.
+Works with **GitHub Copilot**, **Claude Code**, **pi.dev**, and **Antigravity**.
 
 ## Install
 
@@ -25,11 +25,11 @@ make build
 
 - **Go 1.24+** — to build from source or install via `go install`.
 - **git** 2.24 or newer — required by the diff-driven commands: `changed`, `candidates`, `check`, `refresh`, `watch`, `diff`, and `impact`.
-- **Prebuilt binaries** — linux amd64/arm64, darwin amd64/arm64, and windows amd64 on [GitHub Releases](https://github.com/ramayac/go-wiki-engine/releases) with SHA-256 checksums and build-provenance attestations.
+- **Prebuilt binaries** — linux amd64/arm64 and darwin amd64/arm64 on [GitHub Releases](https://github.com/ramayac/go-wiki-engine/releases) with SHA-256 checksums and build-provenance attestations.
 
 ```bash
 cd your-repo
-wiki-engine init
+wiki-engine init                    # Or: wiki-engine init --tools=auto (or --tools=antigravity,claude)
 # Edit .wikirc to set your ignore patterns
 # Edit wiki/prologue/repo-map.md with your project's architecture
 wiki-engine lint

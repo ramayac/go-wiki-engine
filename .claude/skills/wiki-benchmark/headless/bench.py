@@ -48,7 +48,8 @@ WIKI_DIR_OK = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
 # Wiki tooling files that the engine installs. Arm A has none of them.
 WIKI_TOOLING = ('.wiki-instructions', '.wikirc', '.pi/skills/wiki',
                 '.github/instructions/wiki-maintainer.instructions.md')
-WIKI_TOOLING_GLOBS = (('.claude/commands', 'wiki-'), ('.github/prompts', 'wiki-'))
+WIKI_TOOLING_GLOBS = (('.claude/commands', 'wiki-'), ('.github/prompts', 'wiki-'),
+                      ('.agents/skills', 'wiki-'))
 ANSWER_FORMAT = ('\n\nDo not edit any file. Reply in exactly this format:\n'
                  'ANSWER: <2 to 8 sentences>\n'
                  'FILES: <files you relied on, repo-relative, comma-separated>\n'
@@ -281,7 +282,11 @@ def strip_wiki_from(ws, wiki_dir):
         if os.path.isdir(dd):
             for f in os.listdir(dd):
                 if f.startswith(prefix):
-                    os.remove(os.path.join(dd, f))
+                    p = os.path.join(dd, f)
+                    if os.path.isdir(p) and not os.path.islink(p):
+                        shutil.rmtree(p)
+                    else:
+                        os.remove(p)
     for name in ('CLAUDE.md', 'AGENTS.md'):
         p = os.path.join(ws, name)
         if not os.path.isfile(p):

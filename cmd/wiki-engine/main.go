@@ -59,7 +59,7 @@ func main() {
 		if err := validateCommandArgs("sync-prompts", args[2:]); err != nil {
 			usageFatal(err)
 		}
-		runSyncPrompts(useJSON)
+		runSyncPrompts(args, useJSON)
 	case "schema":
 		if err := validateCommandArgs("schema", args[2:]); err != nil {
 			usageFatal(err)
