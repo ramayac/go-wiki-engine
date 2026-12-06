@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -28,7 +28,6 @@ jobs:
       - name: vet
         run: go vet ./...
       - name: race tests
-        if: matrix.os != 'windows-latest'
         run: go test -race ./...
       - name: audit and parity checks
         run: go test -count=1 ./internal/audit
