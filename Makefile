@@ -33,8 +33,8 @@ vet: ## Run go vet on all packages
 wiki-lint: build ## Run wiki-engine lint on the repository wiki
 	./bin/wiki-engine lint
 
-golangci-lint: ## Run golangci-lint with the repo config (v2.12.2, via go run)
-	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2 run
+golangci-lint: ## Run golangci-lint with the repo config (v2.16.0, via go run)
+	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
 
 govulncheck: ## Run govulncheck vulnerability scan (pinned v1.1.4)
 	go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
