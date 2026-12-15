@@ -5,7 +5,7 @@ live in the [wiki](wiki/index.md) — read it before broad changes.
 
 ## Prerequisites
 
-- **Go 1.24+** (see `go.mod`)
+- **Go 1.27+** (see `go.mod`)
 - **git** — required by the diff-driven commands (`changed`, `candidates`,
   `check`, `refresh`, `watch`, `diff`, `impact`) and by the test suite
 - **make** — optional; `make help` lists all targets

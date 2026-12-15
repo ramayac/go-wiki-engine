@@ -7,6 +7,8 @@ surface is defined in [README.md](README.md).
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-15
+
 Upgrade notes: see [governance-parity](wiki/decisions/governance-parity.md) for the commands and the known limits. Breaking items carry the **Breaking:** label.
 
 ### Added
@@ -80,6 +82,7 @@ Upgrade notes: see [governance-parity](wiki/decisions/governance-parity.md) for 
 
 ### Security
 
+- **Go 1.27.5 toolchain & strict CI scans:** Bumped `go.mod` to `go 1.27.5`, configured CI and release workflows to track `'1.27.x'` with `check-latest: true`, removed the `govulncheck` stdlib filter so Go stdlib CVEs fail CI, and switched `gosec` to run via `go run` on the runner toolchain.
 - **Git option injection:** `changed`, `candidates`, `refresh`, `watch --once`, and the `stale-content` check passed the diff range to `git diff` unchecked, so `--output=<path>` could overwrite a file. Ranges must now be revisions or `a..b` / `a...b` of existing revisions, `default_diff` may not start with `-`, and git calls pass `--end-of-options` and `--` where a user or config value reaches them.
 - **Symlink write-through in `init` and `sync-prompts`:** The commands wrote through a symlinked managed directory (`.wiki-instructions`, `.claude/commands`, `.github/prompts`, `.github/instructions`, `.pi/skills/wiki`) or a symlinked `AGENTS.md`, `CLAUDE.md`, or `.wikirc` and changed files outside the repo. Every write, mkdir, remove, and symlink now checks that the real destination stays inside the repo and fails with an error naming the path. A symlinked file inside a managed directory is still replaced, not followed.
 - **Unsigned provenance in `upgrade`:** A release-served `<asset>.intoto.jsonl` could report "verified" and satisfy `--require-attestation`. The code path is removed, so only a successful `gh attestation verify` verifies.

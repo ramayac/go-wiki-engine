@@ -23,7 +23,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.24"
+          go-version: '1.27.x'
+          check-latest: true
+          cache: true
       - name: unit tests
         run: go test ./...
       - name: vet
@@ -45,20 +47,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.24"
+          go-version: '1.27.x'
+          check-latest: true
+          cache: true
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.12.2
       - name: govulncheck
-        run: |
-          out="$(go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./... 2>&1)" || code=$?
-          echo "$out"
-          if [ "${code:-0}" -ne 0 ]; then
-            if grep -qE "gopkg\.in/yaml|github\.com/ramayac/go-wiki-engine" <<<"$out"; then
-              exit 1
-            fi
-          fi
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - name: wiki lint
         run: make wiki-lint
       - name: integration tests
@@ -85,14 +82,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version: '1.27.x'
+          check-latest: true
           cache: true
       - name: Run gosec
-        uses: securego/gosec@5eb1d104ef85ff2c905c877eb600e8c1dee33a22 # v2.30.0
-        with:
-          # Exclude intentional CLI wiki/scaffold file ops (G122,G301,G302,G304,G306,G703)
-          # and fixed git/go/gh subprocess calls (G204).
-          args: -quiet -exclude=G122,G204,G301,G302,G304,G306,G703 ./...
+        # Run gosec with the runner's Go 1.27.x toolchain (the Docker action bundles an older patch with GOTOOLCHAIN=local).
+        # Exclude intentional CLI wiki/scaffold file ops (G122,G301,G302,G304,G306,G703)
+        # and fixed git/go/gh subprocess calls (G204).
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -exclude=G122,G204,G301,G302,G304,G306,G703 ./...
       - name: Run Trivy filesystem and secret scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

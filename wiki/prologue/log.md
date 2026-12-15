@@ -8,6 +8,12 @@ description: "Append-only timeline of wiki maintenance activity."
 
 Append-only timeline of wiki maintenance activity.
 
+## [2026-12-15] ops | bump Go 1.27.5, harden CI scans, and release v1.7.2
+
+- Bumped `go.mod` to `go 1.27.5` and updated `.github/workflows/test.yml` and `.github/workflows/release.yml` to track Go `'1.27.x'` with `check-latest: true`.
+- Removed the `govulncheck` stdlib filter in `test.yml` so Go standard library advisories fail CI, and switched `gosec` to `go run` on the runner toolchain.
+- Updated `README.md`, `CONTRIBUTING.md`, and `CHANGELOG.md` for `v1.7.2`. See [release.md](../operations/release.md).
+
 ## [2026-12-04] ingest | add Antigravity skill support and selective --tools init
 
 - Added six Antigravity skills (`wiki-seed`, `wiki-ingest`, `wiki-query`, `wiki-plan`, `wiki-save`, `wiki-upgrade`) under `.agents/skills/` in `scaffold/` and the repository root. Each skill points to `.wiki-instructions/wiki-maintainer.md` and its canonical workflow file.

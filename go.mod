@@ -1,5 +1,5 @@
 module github.com/ramayac/go-wiki-engine
 
-go 1.24.4
+go 1.27.5
 
 require gopkg.in/yaml.v3 v3.0.1
