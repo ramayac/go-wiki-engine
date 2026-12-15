@@ -1,1 +1,6 @@
 * @ramayac
+
+# Allow Dependabot auto-merge after CI passes (patch/minor only)
+/go.mod
+/go.sum
+/.github/workflows/
