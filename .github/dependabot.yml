@@ -8,6 +8,14 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    groups:
+      gomod-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+      gomod-major:
+        update-types:
+          - major
 
   - package-ecosystem: github-actions
     directory: /
@@ -17,3 +25,11 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+      actions-major:
+        update-types:
+          - major

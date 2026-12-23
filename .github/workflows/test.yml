@@ -18,7 +18,7 @@ jobs:
   ci:
     permissions:
       contents: read
-    uses: ramayac/go-ci/.github/workflows/go-ci.yml@8957e2f6e44ca401dfe3eca34f4656048b8da873 # v1.2.1
+    uses: ramayac/go-ci/.github/workflows/go-ci.yml@8976042d3da6c238b8609fd89a001e82f9f9fc82 # v1.3.0
     with:
       go-version: '1.27.x'
       extra-cmd: |
