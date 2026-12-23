@@ -8,13 +8,17 @@ on:
   schedule:
     - cron: '0 6 * * 1'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
   ci:
     permissions:
       contents: read
-    uses: ramayac/go-ci/.github/workflows/go-ci.yml@91a0a6c0d9ed143246c7860c897599675d377890 # v1.1.0
+    uses: ramayac/go-ci/.github/workflows/go-ci.yml@8957e2f6e44ca401dfe3eca34f4656048b8da873 # v1.2.1
     with:
       go-version: '1.27.x'
       extra-cmd: |
@@ -76,7 +80,7 @@ jobs:
 
   dependency-review:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       contents: read
     steps:
