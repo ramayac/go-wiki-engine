@@ -11,4 +11,4 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: ramayac/go-ci/.github/workflows/dependabot-automerge.yml@8976042d3da6c238b8609fd89a001e82f9f9fc82 # v1.3.0
+    uses: ramayac/go-ci/.github/workflows/dependabot-automerge.yml@e754300201996ed87dc53cf4cd0adb7236ba0d2f # v1.4.0

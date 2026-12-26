@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [master, main]
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: '0 6 1,15 * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,7 +18,7 @@ jobs:
   ci:
     permissions:
       contents: read
-    uses: ramayac/go-ci/.github/workflows/go-ci.yml@8976042d3da6c238b8609fd89a001e82f9f9fc82 # v1.3.0
+    uses: ramayac/go-ci/.github/workflows/go-ci.yml@e754300201996ed87dc53cf4cd0adb7236ba0d2f # v1.4.0
     with:
       go-version: '1.27.x'
       extra-cmd: |
