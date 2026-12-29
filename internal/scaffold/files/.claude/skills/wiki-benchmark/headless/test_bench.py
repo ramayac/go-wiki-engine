@@ -108,7 +108,8 @@ class WikiDir(unittest.TestCase):
         self.addCleanup(shutil.rmtree, d)
         if wikirc is not None:
             bench._write(os.path.join(d, '.wikirc'), wikirc)
-        for c in (['init', '-q'], ['add', '-A'],
+        for c in (['init', '-q'], ['config', 'maintenance.auto', 'false'], ['config', 'gc.auto', '0'],
+                  ['add', '-A'],
                   ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false',
                    'commit', '-qm', 'x', '--allow-empty']):
             subprocess.run(['git'] + c, cwd=d, check=True)
@@ -194,7 +195,8 @@ class BuildWorkspaces(unittest.TestCase):
         for rel, text in files.items():
             os.makedirs(os.path.dirname(os.path.join(self.repo, rel)), exist_ok=True)
             bench._write(os.path.join(self.repo, rel), text)
-        for c in (['init', '-q'], ['add', '-A'],
+        for c in (['init', '-q'], ['config', 'maintenance.auto', 'false'], ['config', 'gc.auto', '0'],
+                  ['add', '-A'],
                   ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'x']):
             subprocess.run(['git'] + c, cwd=self.repo, check=True)
 
