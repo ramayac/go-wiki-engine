@@ -8,7 +8,7 @@ LDFLAGS   := -s -w -X main.version=$(VERSION)-$(BUILD_DATE)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build install test lint vet clean sync-scaffold wiki-lint integration audit golangci-lint govulncheck bench-test
+.PHONY: help build install test lint vet clean sync-scaffold wiki-lint integration audit golangci-lint govulncheck vuln bench-test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -38,6 +38,8 @@ golangci-lint: ## Run golangci-lint with the repo config (v2.16.0, via go run)
 
 govulncheck: ## Run govulncheck vulnerability scan (pinned v1.1.4)
 	go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
+vuln: govulncheck ## Run vulnerability scan (alias for govulncheck)
 
 clean: ## Remove build artifacts
 	rm -rf $(BIN_DIR)
